@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>dogolab-shockmini-c6-dbl-cc-nnc-dgbt-consol-appweb</title><link rel="stylesheet" href="style.css"></head>
+<body class="console"><main>
+<header><div><p class="eyebrow">DOGOLAB / SHOCKMINI C6 · NNC6521</p>
+<h1>双通道调参台</h1><p class="muted">DG-LAB 3.0　·　Web 1.9.0　·　仅支持 C6 DGBT config-13</p></div>
+<nav><a href="usb-update.html">USB 升级</a><a href="ble-update.html">蓝牙 OTA</a><a href="usb-install.html">新板首刷</a></nav></header>
+<aside class="panel bad" role="note"><strong>仅台架验证 · 禁止连接人体</strong>　两路幅度差和脱落检测尚未验收。可能带载报警或空载漏报，未报警不代表接触正常。</aside>
+<section class="panel"><div class="actions"><button id="usb">连接 USB</button><button id="bleLink">连接蓝牙</button>
+<button id="disconnect" disabled>断开</button>
+<button id="reconnect" hidden>重连上次蓝牙</button><span id="version">未连接 · 下方为出厂预览</span></div>
+<p class="muted">用 USB 开启并保存蓝牙调参，连接板子别名（默认 dogoLabDblCcC6- 加蓝牙 MAC 后 6 位，例如 dogoLabDblCcC6-00ACEF）。郊狼 47L121000 和爪印 47L120300 供 App 使用。修改前停止播放、两路归零。</p>
+<p id="links" class="readout" hidden></p>
+<div class="stats">
+<div>电池<strong id="battery">—</strong><small id="voltage">未读取</small></div>
+<div>充电状态<strong id="charge">—</strong><small id="pins">ING / OK</small></div>
+<div>通道 A / B<strong id="channels">—</strong><small id="gate">未读取</small></div>
+<div>板载 BMI270<strong id="imu">—</strong><small id="xyz">X / Y / Z · mg</small></div></div>
+<label><input id="poll" type="checkbox" checked> 自动刷新状态（不覆盖编辑内容）</label></section>
+<div class="bar"><div class="actions"><button data-cmd="READ">读取全部参数</button><button data-cmd="SAVE" class="main">保存到设备</button><button data-cmd="REVERT">放弃本次修改</button></div>
+<output id="status" role="status">未连接，可预览。连接后读回实际参数。</output></div>
+<section class="panel"><h2>01　波形与包络</h2>
+<div id="mode"></div><div id="smooth" class="grid"></div>
+<p id="explain" class="muted"></p>
+<svg id="plot" viewBox="0 0 760 132" role="img" aria-label="双相脉冲与包络示意">
+<path stroke="#325460" fill="none" d="M0,66 H405 M440,114 H756 M423,8 V128"/><path id="pulse" stroke="#3ce2bc"/><path id="rising" stroke="#ffbd6a"/></svg>
+<p class="muted">左：正负双相形状，首尾样点为零　·　右：上升包络（0–500 ms）。仅作归一化示意，非实测。平滑模式的两个参数设为 0 可单独关闭。过短片段会跳过，低幅包络可能出现静默。</p>
+<div id="wave" class="grid"></div><p id="limits" class="muted"></p></section>
+<section class="panel"><h2>01b　NNC6521 时钟校准</h2>
+<p id="clockState" role="status">请连接设备查看本板时钟</p>
+<p class="muted">仅修正本板的时间换算，不改 OTP。先在固定周期下量相邻同极性脉冲的起点间隔，排除停顿、切换和漏脉冲。按当前生效值计算，不能重复使用上次的测量。</p>
+<div class="grid">
+<label>目标周期 · ms<input id="clockTarget" type="number" min="10" max="1000" value="10"></label>
+<label>实测周期 · µs<input id="clockMeasured" type="number" min="0" step="any" placeholder="1 ms = 1000 µs"></label>
+<label>本板时钟估值 · Hz<input id="clockInput" type="number" min="0" max="2300000" step="1"></label>
+</div>
+<div class="actions"><button id="clockCalc">估算并填入</button><button id="clockApply">临时应用</button>
+<button id="clockSave" class="main">单独保存时钟</button><button id="clockUndo">撤销时钟修改</button>
+<button id="clockReset">临时用标称值</button></div>
+<p class="muted">0 = 标称 2 MHz；手动范围 1,800,000–2,300,000 Hz。先临时应用，复测后再单独保存。上方保存、撤销和预设导入不改变时钟；清参会删除校准值。</p></section>
+<section class="panel"><h2>01c　电极脱落保护</h2>
+<p id="leadStatus" role="status">请连接设备查看脱落检测状态</p>
+<p id="leadHistory" class="muted"></p>
+<div id="leadSwitch"></div><div id="leadFields" class="grid"></div>
+<p class="muted">关闭自定义时沿用原保护：双检测，高 240、低 16、延时 240 ticks。检测阈值是两路共用的芯片码值，不是接触电阻。仅高检测时低阈值写 0。</p>
+<p class="muted">触发故障 3 时两路停机并关闭升压，需停止播放并将 A/B 归零。上方「保存到设备」包含本项。最近一次装载值是上次实际运行的记录，不随编辑立即变化。</p>
+<p class="bad">台架实验功能：短脉冲存在空载漏报，平滑波存在带载误报。未报警不代表接触良好，不能作为人体保护依据。</p></section>
+<section class="panel"><h2>02　充电与电源</h2><div id="charging"></div>
+<p class="muted">开启后，ING 有效或两脚同时有效都会中止；解除后需先发 A/B 归零帧，再重新播放。两灯都灭不代表 USB 一定已拔出。</p>
+<div id="batteryFields" class="grid"></div><p class="muted">自动关机填 0 表示取消开机未连接超时。校准值 = 采样电压 × 增益 ÷ 1000 + 偏移。</p></section>
+<section class="panel"><h2>03　蓝牙与外设</h2><div id="radio" class="grid"></div>
+<p class="muted">别名也是调参与 OTA 的蓝牙名称。改名、爪印开关和发射功率须保存并重启。蓝牙调参开关请用 USB 设置。</p>
+<p class="danger-note">蓝牙调参与 OTA 不验证操作者身份。开启后附近可连接者也能修改参数或升级，请仅在可信环境使用。</p></section>
+<section class="panel"><h2>04　爪印 · IMU 校准</h2>
+<p class="muted">上方状态栏是传感器原始值。将板子水平静置，确认 Z 轴约 +1000 mg，两路归零。采样通过后临时应用偏移，确认后再保存。</p>
+<div id="offsets" class="grid"></div>
+<button data-cmd="CAL">静置采样校准（仅 USB）</button></section>
+<section class="panel"><h2>05　备份与恢复</h2>
+<div class="actions"><button data-cmd="DEFAULT">将当前值记为默认</button><button data-cmd="RESTORE">载入默认备份</button><button data-cmd="EXPORT">导出配置</button></div>
+<div class="actions"><select id="source"><option value="saved">已保存配置</option><option value="active">临时配置</option><option value="backup">独立默认备份</option></select>
+<label>导入到临时值 <input type="file" accept=".json" id="file"></label></div>
+<p class="muted">普通参数修改后自动应用，“保存到设备”才会替换开机参数。默认备份独立保存。时钟校准单独操作；导出时记录，导入预设不覆盖。</p>
+<div class="actions"><button data-cmd="REBOOT">重启设备</button><button data-cmd="OFF">关机</button><button class="danger" data-cmd="CLEAR">清除调参、时钟校准和默认备份</button></div>
+</section><details class="panel"><summary>通信记录</summary><pre id="log"></pre></details>
+<footer>dogolab-shockmini-c6-dbl-cc-nnc-dgbt-consol-appweb</footer>
+</main><script type="module" src="app.mjs"></script></body></html>

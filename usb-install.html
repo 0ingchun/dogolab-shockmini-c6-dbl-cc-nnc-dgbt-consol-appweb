@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>新设备首次烧录 · DOGOLAB C6</title><link rel="stylesheet" href="style.css"><style>main{max-width:960px}a{color:#79ebc1}input[type=checkbox]{width:auto}.checks label{display:block;margin:1rem 0}.warning{border:1px solid #f09660;padding:1rem;border-radius:12px;color:#ffd0aa}.readout,pre{white-space:pre-wrap;overflow-wrap:anywhere}pre{max-height:300px;overflow:auto}progress{width:100%}table{width:100%}th,td{text-align:left;padding:.4rem}</style></head>
+<body><main>
+<header><div><p class="eyebrow">DOGOLAB · C6 FACTORY INSTALL</p><h1>新设备／空芯片首次烧录</h1><nav><a href="usb-update.html">切回保留参数升级</a> · <a href="./">调参页</a></nav></div></header>
+<aside class="panel bad" role="note"><strong>仅台架验证 · 禁止连接人体</strong>　两路幅度差和脱落检测尚未验收。可能带载报警或空载漏报，未报警不代表接触正常。</aside>
+<p>空芯片无需预装固件。选择首刷文件后，直接通过 USB 下载模式检查芯片，不读取旧配置或运行版本。</p>
+<p class="danger-note"><strong>危险：全部数据将被删除。</strong>此模式会清空整片4MB Flash：旧固件、调参配置、时钟校准、默认备份、绑定与文件系统都会删除，无法撤销。不是普通升级。只适用于电路和引脚匹配的 DOGOLAB C6 板，不支持 C3、其他接线的通用板或原版郊狼。</p>
+<section class="panel"><h2>1. 选择首刷文件</h2>
+<label for="factorySource">文件来源</label><select id="factorySource" class="radio-select"><option value="json">完整 .dogolab-factory.json</option><option value="bins">四区段分别选择 BIN</option></select>
+<div id="factoryJsonFields"><label for="factoryFile">.dogolab-factory.json（不是普通升级JSON或应用BIN）</label><input id="factoryFile" type="file" accept=".json,application/json"></div>
+<div id="factoryBinFields" hidden>
+<p class="muted">分别选择同一套构建的四个BIN，地址固定。选择文件只做本地校验，不连接、不擦除。不能只上传应用BIN，也不接受整片合并BIN或ELF。</p>
+<div class="factory-table"><table><thead><tr><th>区段 / 固定地址</th><th>选择文件</th></tr></thead><tbody>
+<tr><td><label for="factoryBootBin">bootloader.bin<br><code>0x0000</code></label></td><td><input id="factoryBootBin" type="file" accept=".bin,application/octet-stream"></td></tr>
+<tr><td><label for="factoryTableBin">partitions.bin<br><code>0x8000</code></label></td><td><input id="factoryTableBin" type="file" accept=".bin,application/octet-stream"></td></tr>
+<tr><td><label for="factoryAppBin">firmware.bin<br><code>0x10000</code></label></td><td><input id="factoryAppBin" type="file" accept=".bin,application/octet-stream"></td></tr>
+<tr><td><label for="factorySelectorBin">boot_app0.bin<br><code>0xE000</code></label></td><td><input id="factorySelectorBin" type="file" accept=".bin,application/octet-stream"></td></tr>
+</tbody></table></div>
+<label><input id="factoryBinsMatch" type="checkbox"> 我确认四个BIN来自同一套匹配本板的构建；不是不同工程的文件拼凑。</label>
+</div>
+<p id="factoryPackage" class="readout" role="status">尚未选择。文件仅在本地校验，不上传服务器。</p><button id="factoryExport" hidden disabled>将四个 BIN 打包为首刷 JSON</button>
+<p class="muted">两种方式均校验四区段、应用版本、ESP镜像、分区布局及启动选择信息。仅支持4MB、未启用安全启动/Flash加密的ESP32-C6；不修改eFuse。校验不代表数字签名认证，也无法证明四个文件来自同一构建或适配硬件；请只用可信文件。BIN全部通过后可直接连接首刷，也可导出完整JSON留存。</p></section>
+<section class="panel checks"><h2>2. 连接并检查（不会擦除）</h2>
+<label><input id="factoryBoard" type="checkbox"> 已确认是匹配的 DOGOLAB C6 硬件，串口未被其他程序占用，输出端不接人体。</label>
+<label><input id="factoryPower" type="checkbox"> 已接USB数据线并保持稳定供电；需要时按住电源键，直到烧录完成。</label>
+<div class="actions"><button id="factoryConnect" class="primary" aria-describedby="factoryConnectHint" disabled>连接并检查芯片</button><button id="factoryDisconnect" disabled>断开下载连接</button></div><p id="factoryConnectHint" class="readout" role="status"></p><p id="factoryDevice" class="readout">未连接</p>
+<p class="muted">识别阶段只检查芯片、MAC、安全状态和Flash容量，不要求已有分区。空芯片无法自动进入下载模式时，按板子的BOOT/RESET方式进入下载模式；DOGOLAB电源键不等同于BOOT键。</p></section>
+<section class="panel checks"><h2>3. 清空并首次烧录</h2>
+<label class="danger-note"><strong>危险：整片擦除，不可撤销。</strong> <input id="factoryErase" type="checkbox" disabled> 我已核对上方芯片 MAC，确认擦除该芯片的全部 Flash 并写入首刷包。</label>
+<div class="actions"><button id="factoryInstall" class="danger" disabled>清空整片并首次烧录</button><button class="danger" id="factoryReboot" disabled>校验通过后重启</button><button id="factoryLog">导出本次日志</button></div>
+<progress id="factoryProgress" max="100" value="0" aria-label="首刷进度"></progress><p id="factoryMessage" class="readout" role="status" aria-live="polite">先选择完整首刷包。不会自动擦除、烧录或重启。</p>
+<p class="muted">开始前还会再次显示目标 MAC 和清空警告。擦除或写入期间请保持供电，不要关闭页面。写入校验通过后点击重启，设备将使用出厂参数。若写入中断，页面不会自动重试或重启。</p>
+<details><summary>操作记录</summary><pre id="factoryOutput"></pre></details></section>
+<section id="factoryBoot" class="panel" hidden><h2>4. 首刷后验证启动（可选）</h2>
+<p id="factoryState" class="readout" role="status"></p>
+<button id="factoryVerify" disabled>连接设备并验证版本（不擦除）</button>
+<p class="muted">仅用于已完成写入校验的设备。重启后等 USB 串口重新出现，再选择同一块板。若刷新了页面，可到<a href="./">调参页</a>读取运行版本，无需重复擦除。</p></section>
+<script type="module" src="usb-install-page.mjs"></script></main></body></html>
