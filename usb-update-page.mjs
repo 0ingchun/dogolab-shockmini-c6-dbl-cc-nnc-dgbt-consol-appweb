@@ -1,14 +1,14 @@
-import {downloadAppBin} from './firmware-package.mjs';
-import {firmwarePicker} from './firmware-picker.mjs';
-import {UsbUpdater} from './usb-updater.mjs';
-import {Client,Usb} from './serial.mjs';
-import {isCleared} from "./profile.mjs";
+import {downloadAppBin} from './firmware-package.mjs?v=1.14.0';
+import {firmwarePicker} from './firmware-picker.mjs?v=1.14.0';
+import {UsbUpdater} from './usb-updater.mjs?v=1.14.0';
+import {Client,Usb} from './serial.mjs?v=1.14.0';
+import {isCleared} from "./profile.mjs?v=1.14.0";
 async function clearParameters(client){
   await client.send('CLEAR');const r=await client.send('READ');
   if(!isCleared(r))throw Error('清参未确认，请读回核对');
 }
-import {mountUpgradeBackup} from './upgrade-backup.mjs';
-import {rebootVerified,releaseDownload,bootSummary,c6ResetConstructors,startupHint} from './usb-recovery.mjs';
+import {mountUpgradeBackup} from './upgrade-backup.mjs?v=1.14.0';
+import {rebootVerified,releaseDownload,bootSummary,c6ResetConstructors,startupHint} from './usb-recovery.mjs?v=1.14.0';
 let pendingClear=false;
 const $=id=>document.getElementById(id);
 let pkg=null,transport=null,updater=null,busy=false,logs=[],picker=null;
@@ -62,7 +62,7 @@ $('connectUpdate').onclick=()=>act(async()=>{
   }catch(e){await release();throw e;}
 });
 $('installUpdate').onclick=()=>act(async()=>{
-  if(!confirm(`向当前设备写入 ${pkg.version}\n${pkg.mode==='production'?'正常按键按键版':'按键保持测试版'}\n请保持供电，确认开始？`))return;
+  if(!confirm(`向当前设备写入 ${pkg.version}\n${pkg.mode==='production'?'正式版 · 正常按键开关机':'按键保持测试版'}\n请保持供电，确认开始？`))return;
   receipt=null;bootVerified=false;pendingClear=false;$('updateProgress').value=0;render();
   await updater.install((i,written,total)=>{$('updateProgress').value=i===0?Math.round(written/total*90):90+Math.round(written/total*10);});
   pendingClear=$('usbClear').checked;

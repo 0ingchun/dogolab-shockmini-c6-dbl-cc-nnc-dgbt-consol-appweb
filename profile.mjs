@@ -1,4 +1,4 @@
-import {requireFirmware} from './firmware-version.mjs';
+import {requireFirmware,leadReportOnly} from './firmware-version.mjs?v=1.14.0';
 export const fields=[
   ["mode",0,0,1,"刺激模式",""],
   ["ramp",75,0,500,"包络上升时间","ms"],
@@ -32,7 +32,7 @@ export function isCleared(r){
  return !r.backup&&r.active===r.saved&&r.active===factoryLine(alias)&&!r.clockHz&&!r.savedClockHz;
 }
 export const leadFields=[
- ['leadCustom',0,0,1,'自定义检测参数（不关闭保护）',''],
+ ['leadCustom',0,0,1,'自定义脱落检测参数',''],
  ['leadMode',0,0,2,'检测方式',''],
  ['leadHigh',240,1,4095,'高阈值','码'],
  ['leadLow',16,1,4095,'低阈值','码'],
@@ -41,10 +41,41 @@ export const leadFields=[
 export function customLead(p){
  return leadFields.some(([k,d])=>p[k]!==d);
 }
+export function reportsLeadOnly(r){
+ return leadReportOnly(r?.firmware);
+}
+export function outputLed(r){
+ const rgb=r?.led?.[1];
+ if(rgb===0)return 'off';
+ if(!Number.isInteger(rgb)||rgb<0||rgb>0xffffff)return 'unknown';
+ if((rgb&0xffff)===0)return 'red';
+ if((rgb&0xff00ff)===0)return 'green';
+ return 'unknown';
+}
+export function alarmState(r){
+ const legacy=r.fault??0;
+ const system=legacy===3?0:legacy;
+ const reportOnly=reportsLeadOnly(r);
+ if(reportOnly||r.firmware?.includes('-config-15-')||r.systemFault!==undefined||r.lead?.active!==undefined){
+   if(!Number.isInteger(r.fault)||legacy<0||legacy>6||r.systemFault!==system||
+      ![0,1].includes(r.lead?.active)||(legacy===3&&(reportOnly||!r.lead.active))||
+      (r.lead.active&&(!r.lead.trips||(!reportOnly&&!legacy))))
+     throw Error('系统故障与脱落报警状态不一致，请重新读取');
+   return {system,alarm:!!r.lead.active};
+ }
+ return {system,alarm:legacy===3};
+}
 export function checkLead(h){
  if(!h||!['mask','mode','high','low','delay','trips','tripMask','flags','analog'].every(k=>Number.isInteger(h[k])&&h[k]>=0)||
     h.mask>3||h.tripMask>3||h.mode>2||h.high>4095||h.low>4095||h.delay>1200||h.flags>255||h.analog>255)
-   throw Error('脱落保护状态无效，请重新读取');
+   throw Error('脱落检测状态无效，请重新读取');
+ const event={tripAt:0xffffffff,tripMode:2,tripHigh:4095,tripLow:4095,tripDelay:1200};
+ if(Object.keys(event).some(k=>k in h)&&!Object.entries(event).every(([k,max])=>
+     Number.isInteger(h[k])&&h[k]>=0&&h[k]<=max))throw Error('脱落报警记录不完整，请重新读取');
+ const arrays={peakNa:100000000,tripPeakNa:100000000,vdac:1023,tripVdac:1023};
+ if(Object.keys(arrays).some(k=>k in h)&&(!('tripAt' in h)||!Object.entries(arrays).every(([k,max])=>
+    Array.isArray(h[k])&&h[k].length===2&&h[k].every(v=>Number.isInteger(v)&&v>=0&&v<=max))))
+   throw Error('脱落诊断快照不完整，请重新读取');
 }
 export function encode(p){
   const values=fields.map(([k,,lo,hi,label])=>{
@@ -68,7 +99,7 @@ export function decode(line){
   const p=Object.fromEntries(fields.map(([k],i)=>[k,Number(parts[i])]));
   p.alias=parts[fields.length];
   const tail=parts.slice(fields.length+1);
-  if(tail.length&&(tail.length!==leadFields.length+1||tail[0]!=='L1'))throw Error('脱落保护字段不匹配');
+  if(tail.length&&(tail.length!==leadFields.length+1||tail[0]!=='L1'))throw Error('脱落检测字段不匹配');
   leadFields.forEach(([key,d],i)=>p[key]=tail.length?Number(tail[i+1]):d);
   if(encode(p)!==line)throw Error('调参字段不匹配');
   return p;

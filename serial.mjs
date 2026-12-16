@@ -1,4 +1,4 @@
-import {requireFirmware} from './firmware-version.mjs';
+import {requireFirmware} from './firmware-version.mjs?v=1.14.0';
 export class Usb {
   constructor({port=null,onWarning=()=>{}}={}){this.selectedPort=port;this.onWarning=onWarning;}
   async open(receive,lost){
@@ -70,8 +70,8 @@ export class Ble {
   }
 }
 
-import {checkClock} from './clock.mjs';
-import {decode,checkLead} from './profile.mjs';
+import {checkClock} from './clock.mjs?v=1.14.0';
+import {decode,checkLead,alarmState} from './profile.mjs?v=1.14.0';
 export class Client {
   constructor({timeout=5000,onLost=()=>{}}={}){this.timeout=timeout;this.onLost=onLost;}
   async connect(t){
@@ -90,14 +90,18 @@ export class Client {
             if(r.protocol!==1)throw Error('调参协议不匹配');
             checkClock(r);
             checkLead(r.lead);
+            alarmState(r);
             if(!Number.isInteger(r.rxFrames)||r.rxFrames<0||r.rxFrames>0xffffffff||
                ![r.appLink,r.pawLink,r.debugLink,r.debugAdv].every(v=>v===0||v===1)||
                typeof r.debugName!=='string'||!r.debugName||!Number.isInteger(r.otaState)||!Number.isInteger(r.otaError))
               throw Error('蓝牙链路状态异常，请重新读取');
             decode(r.active);decode(r.saved);if(r.backup)decode(r.backup);
-            const errors={not_idle:'请先停止并将 A/B 归零',busy:'设备忙',storage:'参数存储失败',invalid:'参数范围或组合错误',usb_only:'请通过 USB 修改蓝牙开关',no_default:'没有独立备份'};
+            const errors={not_idle:this.pending.command==='CLEAR'?'清空全部配置需要设备空闲':'固件未应用本次修改。播放中调参需要 config-17。',busy:'设备忙',storage:'参数存储失败',invalid:'参数范围或组合错误',usb_only:'请通过 USB 修改蓝牙开关',no_default:'没有独立备份'};
             errors.clock_changed='设备时钟估值已改变，请重新读取后再保存';
-            if(r.result!=='ok')this.pending.reject(Error(errors[r.result]||r.result));
+            Object.assign(errors,{no_lead_alarm:'当前没有待确认的脱落报警',lead_still_active:'设备仍报告脱落，报警保持。',
+              blocked:'设备当前无法确认报警，请检查充电、按键和芯片状态。',
+              spi_fault:'芯片通信故障，未清除报警',low_voltage:'设备欠压，未清除报警'});
+            if(r.result!=='ok')this.pending.reject(Object.assign(Error(errors[r.result]||r.result),{reply:r}));
             else this.pending.resolve(r);
           }catch(e){this.pending.reject(e);}
         }
@@ -114,7 +118,7 @@ export class Client {
         this.pending?.reject(e);this.close();this.onLost(e);
       },this.timeout);
       const settle=fn=>v=>{clearTimeout(timer);this.pending=null;fn(v);};
-      const action=this.pending={resolve:settle(resolve),reject:settle(reject)};
+      const action=this.pending={command:line.split(' ',1)[0],resolve:settle(resolve),reject:settle(reject)};
       t.write(new TextEncoder().encode(line+'\n')).catch(e=>{
         if(this.pending===action){action.reject(e);this.close();this.onLost(e);}
       });

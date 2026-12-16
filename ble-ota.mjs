@@ -1,11 +1,11 @@
-import {requireFirmware} from './firmware-version.mjs';
+import {requireFirmware} from './firmware-version.mjs?v=1.14.0';
 export const OTA_UUIDS=Object.freeze({advertised:'c0de0001-1210-4000-8000-000000000006',
  service:'c0de0010-1210-4000-8000-000000000006',control:'c0de0011-1210-4000-8000-000000000006',
  data:'c0de0012-1210-4000-8000-000000000006',status:'c0de0013-1210-4000-8000-000000000006',
  info:'c0de0015-1210-4000-8000-000000000006'});
 export const OTA_ERRORS=['无错误','旧鉴权错误，请使用USB更新固件','旧鉴权错误，请使用USB更新固件','命令或队列错误','请断开App和爪印连接','镜像尺寸/状态错误','数据偏移不一致','Flash读写失败','SHA-256不一致','固件镜像无效或芯片不符','30秒无操作超时','连接已断开','内部错误','需先重启预擦除备用分区','电量必须大于50%；请充电，或明确关闭电量门槛后重新开始'];
 export function status(view){
- if(view.byteLength!==20||view.getUint8(0)!==3)throw Error('仅支持 C6 DGBT config-13 的 BLE OTA 3');
+ if(view.byteLength!==20||view.getUint8(0)!==3)throw Error('仅支持 C6 DGBT config-13 至 17 的 BLE OTA 3');
  return {protocol:view.getUint8(0),state:view.getUint8(1),error:view.getUint8(2),authenticated:!!view.getUint8(3),received:view.getUint32(4,true),
  total:view.getUint32(8,true),payload:view.getUint16(12,true),running:view.getUint8(14),target:view.getUint8(15),sequence:view.getUint32(16,true)};
 }

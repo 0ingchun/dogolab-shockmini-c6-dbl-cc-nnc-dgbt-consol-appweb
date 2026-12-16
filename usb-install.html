@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>新设备首次烧录 · DOGOLAB C6</title><link rel="stylesheet" href="style.css"><style>main{max-width:960px}a{color:#79ebc1}input[type=checkbox]{width:auto}.checks label{display:block;margin:1rem 0}.warning{border:1px solid #f09660;padding:1rem;border-radius:12px;color:#ffd0aa}.readout,pre{white-space:pre-wrap;overflow-wrap:anywhere}pre{max-height:300px;overflow:auto}progress{width:100%}table{width:100%}th,td{text-align:left;padding:.4rem}</style></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>新设备首次烧录 · DOGOLAB C6</title><link rel="stylesheet" href="style.css?v=1.14.0"><style>main{max-width:960px}a{color:#79ebc1}input[type=checkbox]{width:auto}.checks label{display:block;margin:1rem 0}.warning{border:1px solid #f09660;padding:1rem;border-radius:12px;color:#ffd0aa}.readout,pre{white-space:pre-wrap;overflow-wrap:anywhere}pre{max-height:300px;overflow:auto}progress{width:100%}table{width:100%}th,td{text-align:left;padding:.4rem}</style></head>
 <body><main>
-<header><div><p class="eyebrow">DOGOLAB · C6 FACTORY INSTALL</p><h1>新设备／空芯片首次烧录</h1><nav><a href="usb-update.html">切回保留参数升级</a> · <a href="./">调参页</a></nav></div></header>
+<header><div><p class="eyebrow">DOGOLAB · C6 FACTORY INSTALL · Web 1.14.0</p><h1>新设备／空芯片首次烧录</h1><nav><a href="usb-update.html">切回保留参数升级</a> · <a href="./">调参页</a></nav></div></header>
 <aside class="panel bad" role="note"><strong>仅台架验证 · 禁止连接人体</strong>　两路幅度差和脱落检测尚未验收。可能带载报警或空载漏报，未报警不代表接触正常。</aside>
-<p>空芯片无需预装固件。选择首刷文件后，直接通过 USB 下载模式检查芯片，不读取旧配置或运行版本。</p>
+<p>支持 C6 DGBT config-13 至 17。空芯片无需预装固件。选择首刷文件后，直接通过 USB 下载模式检查芯片，不读取旧配置或运行版本。</p>
 <p class="danger-note"><strong>危险：全部数据将被删除。</strong>此模式会清空整片4MB Flash：旧固件、调参配置、时钟校准、默认备份、绑定与文件系统都会删除，无法撤销。不是普通升级。只适用于电路和引脚匹配的 DOGOLAB C6 板，不支持 C3、其他接线的通用板或原版郊狼。</p>
 <section class="panel"><h2>1. 选择首刷文件</h2>
 <label for="factorySource">文件来源</label><select id="factorySource" class="radio-select"><option value="json">完整 .dogolab-factory.json</option><option value="bins">四区段分别选择 BIN</option></select>
@@ -35,4 +35,4 @@
 <p id="factoryState" class="readout" role="status"></p>
 <button id="factoryVerify" disabled>连接设备并验证版本（不擦除）</button>
 <p class="muted">仅用于已完成写入校验的设备。重启后等 USB 串口重新出现，再选择同一块板。若刷新了页面，可到<a href="./">调参页</a>读取运行版本，无需重复擦除。</p></section>
-<script type="module" src="usb-install-page.mjs"></script></main></body></html>
+<script type="module" src="usb-install-page.mjs?v=1.14.0"></script></main></body></html>

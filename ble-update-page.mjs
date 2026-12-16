@@ -1,8 +1,8 @@
-import {downloadAppBin} from './firmware-package.mjs';
-import {firmwarePicker} from './firmware-picker.mjs';
-import {BleOta,OTA_UUIDS} from './ble-ota.mjs';
-import {Ble,pickConsole} from './serial.mjs';
-import {mountUpgradeBackup} from './upgrade-backup.mjs';
+import {downloadAppBin} from './firmware-package.mjs?v=1.14.0';
+import {firmwarePicker} from './firmware-picker.mjs?v=1.14.0';
+import {BleOta,OTA_UUIDS} from './ble-ota.mjs?v=1.14.0';
+import {Ble,pickConsole} from './serial.mjs?v=1.14.0';
+import {mountUpgradeBackup} from './upgrade-backup.mjs?v=1.14.0';
 const $=id=>document.getElementById(id);
 let pkg=null,device=null,ota=null,busy=false,uploading=false,preparing=false,cancelRequested=false,picker=null;
 let onDrop=null,readyTimer=null,readyUntil=0;

@@ -1,17 +1,31 @@
-import {Usb,Ble,Client} from './serial.mjs';
-import {OTA_ERRORS} from './ble-ota.mjs';
-import {estimateHz,validHz,sources} from './clock.mjs';
-import {fields,isCleared,decode,encode,importConfig,leadFields} from './profile.mjs';
-import {deviceConfigExport,downloadDeviceConfig} from './upgrade-backup.mjs';
+import {Usb,Ble,Client} from './serial.mjs?v=1.14.0';
+import {OTA_ERRORS} from './ble-ota.mjs?v=1.14.0';
+import {estimateHz,validHz,sources} from './clock.mjs?v=1.14.0';
+import {fields,isCleared,decode,encode,importConfig,leadFields,alarmState,reportsLeadOnly,outputLed} from './profile.mjs?v=1.14.0';
+import {deviceConfigExport,downloadDeviceConfig} from './upgrade-backup.mjs?v=1.14.0';
+import {mountPreview} from './lead-preview.mjs?v=1.14.0';
+import {supportsLiveTuning} from './firmware-version.mjs?v=1.14.0';
 
 const $=id=>document.getElementById(id);
+const showPreview=mountPreview($('leadPreview'));
 const controls={};
 const groups=['mode','smooth','smooth','wave','wave','wave','wave','charging',
  'batteryFields','batteryFields','batteryFields','batteryFields','batteryFields','batteryFields','radio','radio','radio',
  'offsets','offsets','offsets','offsets','radio','leadSwitch','leadFields','leadFields','leadFields','leadFields'];
 const leadModes=['双检测','仅高检测','仅低检测'];
-const channels=['无','CH1','CH2','CH1 + CH2（无法区分哪路脱落）'];
+const channels=['范围未知','仅 CH1 参与检测','仅 CH2 参与检测','双路参与，无法定位到单路'];
+function detectorParams(mode,high,low,delay){
+ return leadModes[mode]+' · 高 '+high+' / 低 '+low+' · 延时 '+delay+' ticks';
+}
+function ackBlock(r){
+ if(r.systemFault)return '系统故障未解除。';
+ if(r.blocked)return r.gate==='wait_zero'?'正在等待双路归零。':'充电或维护期间无法确认。';
+ if(r.buttonHeld)return '请先松开电源键。';
+ if(r.en===0)return '输出芯片未启用，暂时无法确认。';
+ return '';
+}
 function detectorView(){
+ showPreview(last);
  const enabled=!!last;
  controls.leadCustom.disabled=!enabled;
  $('leadFields').hidden=!enabled||!controls.leadCustom.checked;
@@ -21,19 +35,45 @@ function detectorView(){
    controls[key].disabled=disabled;
    if(controls[key].slider)controls[key].slider.disabled=disabled;
  }
+ $('leadChannels').hidden=!enabled;
+ $('alarmSummary').hidden=!enabled;
+ $('leadNotice').hidden=!reportsLeadOnly(last)||!last.lead.active;
+ $('leadAck').disabled=$('leadNotice').hidden||busy||!!ackBlock(last);
  if(!enabled){
    $('leadStatus').classList.remove('bad');
    $('leadStatus').textContent='请连接设备查看脱落检测状态';
-   $('leadHistory').textContent='';return;
+   for(const id of ['leadA','leadB','leadHistory','leadEvent','systemFault','leadNow'])$(id).textContent='';
+   return;
  }
  const h=last.lead;
  const hex=n=>'0x'+n.toString(16).toUpperCase().padStart(2,'0');
- $('leadStatus').classList.toggle('bad',last.fault===3||h.trips>0);
- $('leadStatus').textContent=(last.fault===3?'故障 3 · 脱落报警，两路已停机':'当前无脱落报警')+
-   ' ｜ 本次开机报警 '+h.trips+' 次'+(h.trips?' · 最近报警时参与检测：'+channels[h.tripMask]+
+ const {system,alarm}=alarmState(last);
+ const light=outputLed(last);
+ $('outputLed').dataset.color=light;
+ $('outputLed').textContent={off:'熄灭',red:'红灯 · 脱落报警',green:'绿灯 · 有效波形',unknown:'未读到灯色'}[light];
+ $('boostState').textContent=last.boost===1?'开启':last.boost===0?'关闭':'未知';
+ if(!$('leadNotice').hidden){
+   $('leadHint').textContent='脱落报警已锁存。红灯不表示停机，确认只清除当前报警，保留历史记录。'+ackBlock(last);
+ }
+ $('systemFault').textContent=system?(fault[system]||'未知')+' ('+system+')':'无';
+ $('systemFault').classList.toggle('bad',!!system);
+ $('leadNow').textContent=alarm?'报警 · '+channels[h.tripMask]:
+   h.trips?'当前无报警 · 历史 '+h.trips+' 次':'当前无报警';
+ $('leadNow').classList.toggle('bad',alarm);
+ $('leadStatus').classList.toggle('bad',alarm);
+ $('leadStatus').textContent=(alarm?'脱落报警 · '+channels[h.tripMask]:'当前无脱落报警')+
+   ' ｜ 本次开机报警 '+h.trips+' 次'+(h.trips?' · 最近：'+channels[h.tripMask]+
    ' · 事件 '+hex(h.flags)+' / 模拟状态 '+hex(h.analog):'');
- $('leadHistory').textContent=h.mask?'最近一次装载：'+['无','CH1','CH2','CH1 + CH2'][h.mask]+' · '+leadModes[h.mode]+
-   ' · 高 '+h.high+' / 低 '+h.low+' · 延时 '+h.delay+' ticks':'本次开机尚未装载非零波形';
+ for(const [i,id] of ['leadA','leadB'].entries()){
+   const scope=!alarm?'':h.tripMask===3||!h.tripMask?' · 来源未确定':
+     h.tripMask===(1<<i)?' · 单路检测报警':' · 未参与本次检测';
+   const state=last.running?.[i];
+   $(id).textContent='CH'+(i+1)+' · '+(state===1?'运行中':state===0?'未运行':'状态未知')+scope;
+ }
+ $('leadEvent').textContent=!h.trips?'':h.tripAt===undefined?'该固件未记录报警时参数':
+   '最近报警：开机后 '+(h.tripAt/1000).toFixed(2)+' 秒 · '+detectorParams(h.tripMode,h.tripHigh,h.tripLow,h.tripDelay);
+ $('leadHistory').textContent=h.mask?'最近一次装载：'+['无','CH1','CH2','CH1 + CH2'][h.mask]+' · '+
+   detectorParams(h.mode,h.high,h.low,h.delay):'本次开机尚未装载非零波形';
 }
 let client,wireless=false,busy=false,last=null,edit=0,timer,dirty=false,editorBase=null;
 let previousBle=null;
@@ -135,8 +175,11 @@ function show(r,overwrite=false){
    }
  }
  last=r;
+ const live=supportsLiveTuning(r.firmware);
+ $('tuningMode').textContent=live?'支持播放中调参 · 编辑后约 0.6 秒临时应用，保存后下次开机生效。':
+   '当前固件仅支持空闲调参。升级至 config-17 可在播放中修改参数。';
  $('version').textContent=r.firmware+' · 协议匹配 · '+(r.firmware.includes('-bench-')?'按键保持测试版':
-   r.buttonHeld?'按键正按下':r.buttonArmed?'按键已就绪':'按键状态待确认');
+   '正式版 · '+(r.buttonHeld?'按键正按下':r.buttonArmed?'按键已就绪':'按键状态待确认'));
  if(r.otaState!==undefined){
    const phase=['空闲','握手','计划','已授权','传输中','已校验待重启','失败','已提交','预擦除'][r.otaState]||'未知';
    $('version').textContent+=' · OTA '+phase+(r.otaError?'：'+(OTA_ERRORS[r.otaError]||r.otaError):'');
@@ -150,11 +193,16 @@ function show(r,overwrite=false){
  $('voltage').textContent=(r.mv==null?'—':r.mv+' mV')+' · 原始 '+(r.raw??'—');
  $('charge').textContent=states[r.charge]||'未知';
  $('pins').textContent='ING '+r.ing+' · OK '+r.ok+(r.blocked?' · 已阻止输出':'');
- $('channels').textContent=r.strength.map((v,i)=>v+(r.running[i]?' ▶':'')).join(' / ')+' 档';
+ $('channels').textContent=r.strength.map((v,i)=>v+' 档'+(r.running[i]?' ▶':'')).join(' / ');
  const gates={wait_zero:'等待新的双路归零帧',charging:'充电联锁',disconnected:'主机未连接',
    no_fresh_wave:'等待新波形',zero_strength_or_invalid_wave:'零强度或无效帧',pulse_too_short:'短脉冲已跳过',
-   fault:'等待故障状态刷新',running:'运行中',button_held:'按键按下',initializing:'初始化中'};
- $('gate').textContent=r.fault?'故障：'+(fault[r.fault]||r.fault):(gates[r.gate]||r.gate)+
+   fault:'等待故障状态刷新',running:'运行中',button_held:'按键按下',initializing:'初始化中',
+   lead_stop:'两路输出已停止',lead_wait_start:'等待重新启动',boot:'启动中',maintenance:'维护中',
+   shutdown:'关机中',cut_pending:'正在停止',boost_warmup:'升压准备中',wait_quiet:'等待波形切换',
+   waiting_next_slot:'等待下个周期',zero_segment_boost_held:'零幅度片段，升压保持'};
+ const {system,alarm}=alarmState(r);
+ $('gate').textContent=system?'系统故障：'+(fault[system]||system):
+   (alarm?(r.fault===3?'脱落报警 · ':'脱落报警（仅上报） · '):'')+(gates[r.gate]||r.gate||'等待读取')+
    (r.shortMask?' · '+['','CH1','CH2','CH1 + CH2'][r.shortMask]+' 脉宽过短':'');
  $('imu').textContent=r.imu?(r.paw?'爪印在线':'传感器在线'):'未就绪';
  $('xyz').textContent=r.xyz.join(' / ')+' mg';
@@ -166,6 +214,7 @@ function disconnected(){
  clearTimeout(timer);client=null;wireless=false;last=null;dirty=false;editorBase=null;
  for(const id of ['battery','voltage','charge','pins','channels','gate','imu','xyz'])$(id).textContent='—';
  $('version').textContent='已断开 · 编辑器仅预览';refresh();
+ $('tuningMode').textContent='config-17 支持播放中调参。';
  $('links').hidden=true;
 }
 async function run(fn){
@@ -228,6 +277,17 @@ function changed(){
 }
 async function action(cmd){
  // Non-mutating actions and cancelled confirmations must leave the debounce intact.
+ if(cmd==='LEADACK'){
+   if(!reportsLeadOnly(last)||!last.lead.active||ackBlock(last))return;
+   // Keep pending edits and their debounce intact. The device may reassert the alarm.
+   try{show(await client.send(cmd));}
+   catch(e){if(e.reply)show(e.reply);throw e;}
+   const fresh=await client.send('READ');
+   show(fresh);
+   if(alarmState(fresh).alarm)throw Error('设备仍报告脱落，报警保持。');
+   notify('已确认脱落报警，历史记录保留。');
+   return;
+ }
  if(cmd==='CAL'){
    if(wireless)throw Error('静置校准请通过 USB 连接；无线可查看和调整偏移');
    if(dirty)throw Error('请先应用或撤销未完成的修改');

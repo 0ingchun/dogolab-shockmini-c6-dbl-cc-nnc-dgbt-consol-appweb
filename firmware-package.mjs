@@ -1,4 +1,4 @@
-import {requireFirmware} from './firmware-version.mjs';
+import {requireFirmware} from './firmware-version.mjs?v=1.14.0';
 export const PACKAGE_LIMIT=2_000_000;
 const hex=(s,n)=>typeof s==='string'&&new RegExp(`^[0-9a-f]{${n}}$`).test(s);
 const fail=message=>{throw Error(message);};

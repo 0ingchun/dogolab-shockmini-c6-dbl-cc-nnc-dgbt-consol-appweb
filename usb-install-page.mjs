@@ -1,8 +1,9 @@
-import {PACKAGE_LIMIT} from './firmware-package.mjs';
-import {parseFactoryPackage,buildFactoryFromBins,downloadFactoryPackage,FACTORY_REGIONS} from './factory-package.mjs';
-import {FactoryInstaller} from './factory-installer.mjs';
-import {Client,Usb} from './serial.mjs';
-import {rebootVerified,releaseDownload,bootVersion,c6ResetConstructors,startupHint} from './usb-recovery.mjs';
+import {firmwareLabel} from './firmware-version.mjs?v=1.14.0';
+import {PACKAGE_LIMIT} from './firmware-package.mjs?v=1.14.0';
+import {parseFactoryPackage,buildFactoryFromBins,downloadFactoryPackage,FACTORY_REGIONS} from './factory-package.mjs?v=1.14.0';
+import {FactoryInstaller} from './factory-installer.mjs?v=1.14.0';
+import {Client,Usb} from './serial.mjs?v=1.14.0';
+import {rebootVerified,releaseDownload,bootVersion,c6ResetConstructors,startupHint} from './usb-recovery.mjs?v=1.14.0';
 const $=id=>document.getElementById(id);
 let pkg=null,transport=null,installer=null,info=null,busy=false,reading=false,generation=0,logs=[];
 let receipt=null,bootVerified=false;
@@ -59,7 +60,7 @@ async function refreshPackage(){
     parsed=await parseFactoryPackage(await file.text());
   }
   if(gen!==generation)return;pkg=parsed;
-  $('factoryPackage').textContent=`${pkg.version}\n${pkg.mode==='production'?'正常长按开关机按键版':'按键保持测试版：忽略正常开关机按键'} · 4MB\n${pkg.parts.map(x=>`${x.name}: ${x.size}字节 @ 0x${x.offset.toString(16)}`).join('\n')}`;
+  $('factoryPackage').textContent=`${pkg.version} · 4MB\n${firmwareLabel(pkg)}\n${pkg.parts.map(x=>`${x.name}: ${x.size}字节 @ 0x${x.offset.toString(16)}`).join('\n')}`;
   message(receipt?`新选择 ${pkg.version}，此文件尚未写入。上次已写入 ${receipt.version} 的记录保留；“验证版本”仍核对上次已写入版本。`:'完整首刷包校验通过，尚未连接/擦除。');
  }catch(e){if(gen!==generation)return;pkg=null;$('factoryPackage').textContent=e.message;message(e.message);}
  finally{if(gen===generation){reading=false;render();}}

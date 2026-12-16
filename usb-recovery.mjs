@@ -17,7 +17,7 @@ export async function bounded(operation,ms,label){
   try{return await Promise.race([Promise.resolve().then(operation),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(label)),ms);})]);}
   finally{clearTimeout(timer);}
 }
-export function startupHint(mode){return mode==='held_key_bench'?'当前是按键保持测试版，可以继续按住按钮；等待设备启动。':'按键版请松开电源键完成开机，必要时手动重新开机。';}
+export function startupHint(mode){return mode==='held_key_bench'?'按键保持测试版会自动启动，可继续按住电源键。':'正式版请长按电源键约 1 秒后松开。已按住超过 1 秒的，直接松开即可。';}
 export async function releaseDownload(transport,{timeout=5000}={}){
   if(!transport)return '';
   try{await bounded(()=>transport.disconnect(),timeout,'关闭旧串口超时；请拔插USB并重新选择串口');return '';}

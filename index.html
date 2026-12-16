@@ -1,22 +1,35 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>dogolab-shockmini-c6-dbl-cc-nnc-dgbt-consol-appweb</title><link rel="stylesheet" href="style.css"></head>
+<title>C6 双通道调参台 · DOGOLAB</title><link rel="stylesheet" href="style.css?v=1.14.0"></head>
 <body class="console"><main>
 <header><div><p class="eyebrow">DOGOLAB / SHOCKMINI C6 · NNC6521</p>
-<h1>双通道调参台</h1><p class="muted">DG-LAB 3.0　·　Web 1.9.0　·　仅支持 C6 DGBT config-13</p></div>
+<h1>双通道调参台</h1><p class="muted">DG-LAB 3.0　·　Web 1.14.0　·　支持 C6 DGBT config-13 至 17</p></div>
 <nav><a href="usb-update.html">USB 升级</a><a href="ble-update.html">蓝牙 OTA</a><a href="usb-install.html">新板首刷</a></nav></header>
 <aside class="panel bad" role="note"><strong>仅台架验证 · 禁止连接人体</strong>　两路幅度差和脱落检测尚未验收。可能带载报警或空载漏报，未报警不代表接触正常。</aside>
 <section class="panel"><div class="actions"><button id="usb">连接 USB</button><button id="bleLink">连接蓝牙</button>
 <button id="disconnect" disabled>断开</button>
 <button id="reconnect" hidden>重连上次蓝牙</button><span id="version">未连接 · 下方为出厂预览</span></div>
-<p class="muted">用 USB 开启并保存蓝牙调参，连接板子别名（默认 dogoLabDblCcC6- 加蓝牙 MAC 后 6 位，例如 dogoLabDblCcC6-00ACEF）。郊狼 47L121000 和爪印 47L120300 供 App 使用。修改前停止播放、两路归零。</p>
+<p class="muted">正式版长按电源键约 1 秒后松开，再连接 USB。蓝牙调参需先通过 USB 开启并保存，连接时选板子别名（默认 dogoLabDblCcC6- 加蓝牙 MAC 后 6 位）。</p>
+<p id="tuningMode" role="status">config-17 支持播放中调参。</p>
 <p id="links" class="readout" hidden></p>
 <div class="stats">
 <div>电池<strong id="battery">—</strong><small id="voltage">未读取</small></div>
 <div>充电状态<strong id="charge">—</strong><small id="pins">ING / OK</small></div>
 <div>通道 A / B<strong id="channels">—</strong><small id="gate">未读取</small></div>
 <div>板载 BMI270<strong id="imu">—</strong><small id="xyz">X / Y / Z · mg</small></div></div>
+<div id="alarmSummary" role="status" hidden>
+<div class="grid">
+<div>输出指示灯 <strong id="outputLed"></strong></div>
+<div>升压 <strong id="boostState"></strong></div>
+<div>系统故障 <strong id="systemFault"></strong></div>
+<div>电极脱落 <strong id="leadNow"></strong></div>
+</div>
+<div id="leadNotice" hidden>
+<span id="leadHint"></span>
+<button id="leadAck" data-cmd="LEADACK" aria-describedby="leadHint" disabled>确认并清除报警</button>
+</div>
+</div>
 <label><input id="poll" type="checkbox" checked> 自动刷新状态（不覆盖编辑内容）</label></section>
 <div class="bar"><div class="actions"><button data-cmd="READ">读取全部参数</button><button data-cmd="SAVE" class="main">保存到设备</button><button data-cmd="REVERT">放弃本次修改</button></div>
 <output id="status" role="status">未连接，可预览。连接后读回实际参数。</output></div>
@@ -39,13 +52,26 @@
 <button id="clockSave" class="main">单独保存时钟</button><button id="clockUndo">撤销时钟修改</button>
 <button id="clockReset">临时用标称值</button></div>
 <p class="muted">0 = 标称 2 MHz；手动范围 1,800,000–2,300,000 Hz。先临时应用，复测后再单独保存。上方保存、撤销和预设导入不改变时钟；清参会删除校准值。</p></section>
-<section class="panel"><h2>01c　电极脱落保护</h2>
+<section class="panel"><h2>01c　电极脱落报警与记录</h2>
 <p id="leadStatus" role="status">请连接设备查看脱落检测状态</p>
+<div id="leadChannels" class="grid" hidden><div id="leadA"></div><div id="leadB"></div></div>
+<p id="leadEvent" class="muted"></p>
 <p id="leadHistory" class="muted"></p>
 <div id="leadSwitch"></div><div id="leadFields" class="grid"></div>
-<p class="muted">关闭自定义时沿用原保护：双检测，高 240、低 16、延时 240 ticks。检测阈值是两路共用的芯片码值，不是接触电阻。仅高检测时低阈值写 0。</p>
-<p class="muted">触发故障 3 时两路停机并关闭升压，需停止播放并将 A/B 归零。上方「保存到设备」包含本项。最近一次装载值是上次实际运行的记录，不随编辑立即变化。</p>
+<p class="muted">关闭自定义时使用默认双检测，高 240、低 16、延时 240 ticks。检测阈值是两路共用的芯片码值，不是接触电阻。仅高检测时低阈值写 0。</p>
+<p class="muted">config-16 和 17 仅记录并上报脱落报警，输出仍按波形指令运行。config-13 至 15 遇到脱落仍会停机。两路共用报警信号，双路参与时无法定位具体通道。</p>
 <p class="bad">台架实验功能：短脉冲存在空载漏报，平滑波存在带载误报。未报警不代表接触良好，不能作为人体保护依据。</p></section>
+<section id="leadPreview" class="panel">
+<h2>01d　脱落检测 · 动态阈值预览</h2>
+<p>只读预览，不写入设备。标称峰值来自装载的波形样点，不是实测电流。</p>
+<div class="grid">
+<label>查看记录<select id="snapshot"><option value="loaded">最近装载</option><option value="trip">最近报警</option></select></label>
+<label>模拟门槛占峰值 · %<input id="ratio" type="number" min="0" max="100" step="any" value="20"></label>
+</div>
+<p id="digitalPreview" role="status"></p>
+<div id="previewChannels" class="grid"></div>
+<p class="muted">数字高阈值按参与检测通道中较小的标称峰值计算，与 SR 无关。SR 是板上采样电阻，不是外接负载。请使用实测 VDAC 标定值；时钟校准值不能代替它。这里的输入仅本页临时保留，不随调参配置保存。</p>
+</section>
 <section class="panel"><h2>02　充电与电源</h2><div id="charging"></div>
 <p class="muted">开启后，ING 有效或两脚同时有效都会中止；解除后需先发 A/B 归零帧，再重新播放。两灯都灭不代表 USB 一定已拔出。</p>
 <div id="batteryFields" class="grid"></div><p class="muted">自动关机填 0 表示取消开机未连接超时。校准值 = 采样电压 × 增益 ÷ 1000 + 偏移。</p></section>
@@ -64,4 +90,4 @@
 <div class="actions"><button data-cmd="REBOOT">重启设备</button><button data-cmd="OFF">关机</button><button class="danger" data-cmd="CLEAR">清除调参、时钟校准和默认备份</button></div>
 </section><details class="panel"><summary>通信记录</summary><pre id="log"></pre></details>
 <footer>dogolab-shockmini-c6-dbl-cc-nnc-dgbt-consol-appweb</footer>
-</main><script type="module" src="app.mjs"></script></body></html>
+</main><script type="module" src="app.mjs?v=1.14.0"></script></body></html>

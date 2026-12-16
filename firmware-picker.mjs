@@ -1,5 +1,6 @@
-import {PACKAGE_LIMIT} from './firmware-package.mjs';
-import {readFirmwareFile,buildPackageFromBin,downloadFirmwareJson} from './raw-firmware.mjs';
+import {PACKAGE_LIMIT} from './firmware-package.mjs?v=1.14.0';
+import {firmwareLabel} from './firmware-version.mjs?v=1.14.0';
+import {readFirmwareFile,buildPackageFromBin,downloadFirmwareJson} from './raw-firmware.mjs?v=1.14.0';
 
 // Shared local-only file workflow. Never connects to hardware or starts updates.
 export function firmwarePicker({fileId,infoId,requireUsb=false,onChange,onError}){
@@ -21,7 +22,7 @@ export function firmwarePicker({fileId,infoId,requireUsb=false,onChange,onError}
    }
    if(gen!==generation)return;
    exportable=pkg.format==='dogolab-c6-dgbt-usb'?pkg:null;
-   $(infoId).textContent=`${pkg.version}\n${pkg.mode==='production'?'按键版：正常长按开关机':'按键保持测试版：自动锁存供电，忽略正常开关机按键'}\n应用 ${pkg.parts[0].size} 字节\nSHA-256 ${pkg.parts[0].sha256}\n${notice||'完整升级包校验通过。'}\n尚未连接或写入。`;
+   $(infoId).textContent=`${pkg.version}\n${firmwareLabel(pkg)}\n应用 ${pkg.parts[0].size} 字节\nSHA-256 ${pkg.parts[0].sha256}\n${notice||'完整升级包校验通过。'}\n尚未连接或写入。`;
    onChange(requireUsb&&!exportable?null:pkg);
   }catch(e){if(gen!==generation)return;exportable=null;$(infoId).textContent=e.message;onError(e);}
   finally{if(gen===generation)controls();}
