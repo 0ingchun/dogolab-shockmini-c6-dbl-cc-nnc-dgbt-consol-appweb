@@ -1,4 +1,4 @@
-import {requireFirmware} from './firmware-version.mjs?v=1.14.0';
+import {requireFirmware} from './firmware-version.mjs?v=1.15.0';
 export class Usb {
   constructor({port=null,onWarning=()=>{}}={}){this.selectedPort=port;this.onWarning=onWarning;}
   async open(receive,lost){
@@ -70,8 +70,8 @@ export class Ble {
   }
 }
 
-import {checkClock} from './clock.mjs?v=1.14.0';
-import {decode,checkLead,alarmState} from './profile.mjs?v=1.14.0';
+import {checkClock} from './clock.mjs?v=1.15.0';
+import {decode,checkLead,alarmState} from './profile.mjs?v=1.15.0';
 export class Client {
   constructor({timeout=5000,onLost=()=>{}}={}){this.timeout=timeout;this.onLost=onLost;}
   async connect(t){

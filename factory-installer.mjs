@@ -1,5 +1,5 @@
-import {parseFactoryPackage,factoryDocument} from './factory-package.mjs?v=1.14.0';
-import {md5} from './raw-firmware.mjs?v=1.14.0';
+import {parseFactoryPackage,factoryDocument} from './factory-package.mjs?v=1.15.0';
+import {md5} from './raw-firmware.mjs?v=1.15.0';
 export class FactoryInstaller {
  constructor(loader,notify=()=>{}){this.loader=loader;this.notify=notify;this.ready=false;this.started=false;this.verified=false;}
  async checkDevice(){

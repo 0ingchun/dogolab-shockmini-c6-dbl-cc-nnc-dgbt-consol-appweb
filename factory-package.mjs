@@ -1,5 +1,5 @@
-import {parsePackage,sha256,PACKAGE_LIMIT} from './firmware-package.mjs?v=1.14.0';
-import {md5,parseRawBin,validateEspImage} from './raw-firmware.mjs?v=1.14.0';
+import {parsePackage,sha256,PACKAGE_LIMIT} from './firmware-package.mjs?v=1.15.0';
+import {md5,parseRawBin,validateEspImage} from './raw-firmware.mjs?v=1.15.0';
 const hex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
 const expected=[['bootloader',0,4096,0x8000],['partitions',0x8000,3072,3072],['application',0x10000,256,0x140000],['ota-selector',0xe000,8192,8192]];
 export const FACTORY_REGIONS=Object.freeze(expected.map(([name,offset,min,max])=>Object.freeze({name,offset,min,max})));

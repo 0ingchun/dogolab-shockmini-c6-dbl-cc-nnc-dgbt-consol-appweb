@@ -1,4 +1,4 @@
-import {requireFirmware,leadReportOnly} from './firmware-version.mjs?v=1.14.0';
+import {requireFirmware,leadReportOnly} from './firmware-version.mjs?v=1.15.0';
 export const fields=[
   ["mode",0,0,1,"刺激模式",""],
   ["ramp",75,0,500,"包络上升时间","ms"],
@@ -43,6 +43,15 @@ export function customLead(p){
 }
 export function reportsLeadOnly(r){
  return leadReportOnly(r?.firmware);
+}
+export function loadLabel(r,i){
+ const code=r.channelStatus?.[i];
+ if(r.systemFault)return '系统故障';
+ if(code===3)return '双路报警，来源未定';
+ if(code===1)return '脱落报警';
+ if(code===0)return '未检测';
+ if(code===2)return '运行中，未报脱落';
+ return '状态未知';
 }
 export function outputLed(r){
  const rgb=r?.led?.[1];

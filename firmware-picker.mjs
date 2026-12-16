@@ -1,6 +1,6 @@
-import {PACKAGE_LIMIT} from './firmware-package.mjs?v=1.14.0';
-import {firmwareLabel} from './firmware-version.mjs?v=1.14.0';
-import {readFirmwareFile,buildPackageFromBin,downloadFirmwareJson} from './raw-firmware.mjs?v=1.14.0';
+import {PACKAGE_LIMIT} from './firmware-package.mjs?v=1.15.0';
+import {firmwareLabel} from './firmware-version.mjs?v=1.15.0';
+import {readFirmwareFile,buildPackageFromBin,downloadFirmwareJson} from './raw-firmware.mjs?v=1.15.0';
 
 // Shared local-only file workflow. Never connects to hardware or starts updates.
 export function firmwarePicker({fileId,infoId,requireUsb=false,onChange,onError}){

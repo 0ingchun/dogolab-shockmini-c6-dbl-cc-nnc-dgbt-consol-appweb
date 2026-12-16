@@ -1,10 +1,10 @@
-import {Usb,Ble,Client} from './serial.mjs?v=1.14.0';
-import {OTA_ERRORS} from './ble-ota.mjs?v=1.14.0';
-import {estimateHz,validHz,sources} from './clock.mjs?v=1.14.0';
-import {fields,isCleared,decode,encode,importConfig,leadFields,alarmState,reportsLeadOnly,outputLed} from './profile.mjs?v=1.14.0';
-import {deviceConfigExport,downloadDeviceConfig} from './upgrade-backup.mjs?v=1.14.0';
-import {mountPreview} from './lead-preview.mjs?v=1.14.0';
-import {supportsLiveTuning} from './firmware-version.mjs?v=1.14.0';
+import {Usb,Ble,Client} from './serial.mjs?v=1.15.0';
+import {OTA_ERRORS} from './ble-ota.mjs?v=1.15.0';
+import {estimateHz,validHz,sources} from './clock.mjs?v=1.15.0';
+import {fields,isCleared,decode,encode,importConfig,leadFields,alarmState,reportsLeadOnly,outputLed,loadLabel} from './profile.mjs?v=1.15.0';
+import {deviceConfigExport,downloadDeviceConfig} from './upgrade-backup.mjs?v=1.15.0';
+import {mountPreview} from './lead-preview.mjs?v=1.15.0';
+import {autoLead,supportsLiveTuning} from './firmware-version.mjs?v=1.15.0';
 
 const $=id=>document.getElementById(id);
 const showPreview=mountPreview($('leadPreview'));
@@ -38,7 +38,14 @@ function detectorView(){
  $('leadChannels').hidden=!enabled;
  $('alarmSummary').hidden=!enabled;
  $('leadNotice').hidden=!reportsLeadOnly(last)||!last.lead.active;
- $('leadAck').disabled=$('leadNotice').hidden||busy||!!ackBlock(last);
+ const automatic=autoLead(last?.firmware);
+ $('liveLoad').hidden=!automatic;
+ $('leadAck').hidden=automatic;
+ if(automatic)for(const [i,id] of ['loadA','loadB'].entries()){
+   $(id).textContent=loadLabel(last,i);
+   $(id).classList.toggle('bad',[1,3].includes(last.channelStatus?.[i]));
+ }
+ $('leadAck').disabled=automatic||$('leadNotice').hidden||busy||!!ackBlock(last);
  if(!enabled){
    $('leadStatus').classList.remove('bad');
    $('leadStatus').textContent='请连接设备查看脱落检测状态';
@@ -53,7 +60,7 @@ function detectorView(){
  $('outputLed').textContent={off:'熄灭',red:'红灯 · 脱落报警',green:'绿灯 · 有效波形',unknown:'未读到灯色'}[light];
  $('boostState').textContent=last.boost===1?'开启':last.boost===0?'关闭':'未知';
  if(!$('leadNotice').hidden){
-   $('leadHint').textContent='脱落报警已锁存。红灯不表示停机，确认只清除当前报警，保留历史记录。'+ackBlock(last);
+   $('leadHint').textContent=automatic?'运行中自动复查。持续未再报警后红灯自动解除，历史记录保留。':'脱落报警已锁存。红灯不表示停机，确认只清除当前报警，保留历史记录。'+ackBlock(last);
  }
  $('systemFault').textContent=system?(fault[system]||'未知')+' ('+system+')':'无';
  $('systemFault').classList.toggle('bad',!!system);
@@ -77,7 +84,8 @@ function detectorView(){
 }
 let client,wireless=false,busy=false,last=null,edit=0,timer,dirty=false,editorBase=null;
 let previousBle=null;
-let polling=false,disconnectRequested=false;
+let polling=false,disconnectRequested=false,nextPoll=0;
+function pollDelay(){return autoLead(last?.firmware)?(wireless?1000:500):2500;}
 const fault=['无','初始化','SPI','电极脱落','欠压','主循环超时','定时器'];
 const states={charging:'充电中',done:'已充满',both_active:'双信号异常',no_indication:'无指示'};
 const messages={READ:'参数已读回',SAVE:'开机参数已保存',REVERT:'已恢复到保存值',DEFAULT:'默认备份已记录',
@@ -175,6 +183,7 @@ function show(r,overwrite=false){
    }
  }
  last=r;
+ nextPoll=performance.now()+pollDelay();
  const live=supportsLiveTuning(r.firmware);
  $('tuningMode').textContent=live?'支持播放中调参 · 编辑后约 0.6 秒临时应用，保存后下次开机生效。':
    '当前固件仅支持空闲调参。升级至 config-17 可在播放中修改参数。';
@@ -211,10 +220,10 @@ function show(r,overwrite=false){
    notify('设备参数已从其他入口修改，请先读取全部参数。',true);
 }
 function disconnected(){
- clearTimeout(timer);client=null;wireless=false;last=null;dirty=false;editorBase=null;
+ nextPoll=0;clearTimeout(timer);client=null;wireless=false;last=null;dirty=false;editorBase=null;
  for(const id of ['battery','voltage','charge','pins','channels','gate','imu','xyz'])$(id).textContent='—';
  $('version').textContent='已断开 · 编辑器仅预览';refresh();
- $('tuningMode').textContent='config-17 支持播放中调参。';
+ $('tuningMode').textContent='config-17 起支持播放中调参，config-18 支持报警自动恢复。';
  $('links').hidden=true;
 }
 async function run(fn){
@@ -388,7 +397,8 @@ $('file').onchange=()=>run(async()=>{
  fill(p);changed();await apply();
 });
 setInterval(()=>{
- if(client&&last&&!busy&&$('poll').checked){
+ if(client&&last&&!busy&&$('poll').checked&&performance.now()>=nextPoll){
+   nextPoll=performance.now()+pollDelay();
    polling=true;
    run(async()=>{
      try{show(await client.send('READ'));}
@@ -400,4 +410,4 @@ setInterval(()=>{
      }
    });
  }
-},2500);
+},250);

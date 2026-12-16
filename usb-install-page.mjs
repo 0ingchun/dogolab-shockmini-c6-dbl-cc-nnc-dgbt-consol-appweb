@@ -1,9 +1,9 @@
-import {firmwareLabel} from './firmware-version.mjs?v=1.14.0';
-import {PACKAGE_LIMIT} from './firmware-package.mjs?v=1.14.0';
-import {parseFactoryPackage,buildFactoryFromBins,downloadFactoryPackage,FACTORY_REGIONS} from './factory-package.mjs?v=1.14.0';
-import {FactoryInstaller} from './factory-installer.mjs?v=1.14.0';
-import {Client,Usb} from './serial.mjs?v=1.14.0';
-import {rebootVerified,releaseDownload,bootVersion,c6ResetConstructors,startupHint} from './usb-recovery.mjs?v=1.14.0';
+import {firmwareLabel} from './firmware-version.mjs?v=1.15.0';
+import {PACKAGE_LIMIT} from './firmware-package.mjs?v=1.15.0';
+import {parseFactoryPackage,buildFactoryFromBins,downloadFactoryPackage,FACTORY_REGIONS} from './factory-package.mjs?v=1.15.0';
+import {FactoryInstaller} from './factory-installer.mjs?v=1.15.0';
+import {Client,Usb} from './serial.mjs?v=1.15.0';
+import {rebootVerified,releaseDownload,bootVersion,c6ResetConstructors,startupHint} from './usb-recovery.mjs?v=1.15.0';
 const $=id=>document.getElementById(id);
 let pkg=null,transport=null,installer=null,info=null,busy=false,reading=false,generation=0,logs=[];
 let receipt=null,bootVerified=false;

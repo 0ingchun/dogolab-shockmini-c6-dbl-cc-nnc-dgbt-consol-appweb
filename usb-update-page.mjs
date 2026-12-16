@@ -1,14 +1,14 @@
-import {downloadAppBin} from './firmware-package.mjs?v=1.14.0';
-import {firmwarePicker} from './firmware-picker.mjs?v=1.14.0';
-import {UsbUpdater} from './usb-updater.mjs?v=1.14.0';
-import {Client,Usb} from './serial.mjs?v=1.14.0';
-import {isCleared} from "./profile.mjs?v=1.14.0";
+import {downloadAppBin} from './firmware-package.mjs?v=1.15.0';
+import {firmwarePicker} from './firmware-picker.mjs?v=1.15.0';
+import {UsbUpdater} from './usb-updater.mjs?v=1.15.0';
+import {Client,Usb} from './serial.mjs?v=1.15.0';
+import {isCleared} from "./profile.mjs?v=1.15.0";
 async function clearParameters(client){
   await client.send('CLEAR');const r=await client.send('READ');
   if(!isCleared(r))throw Error('清参未确认，请读回核对');
 }
-import {mountUpgradeBackup} from './upgrade-backup.mjs?v=1.14.0';
-import {rebootVerified,releaseDownload,bootSummary,c6ResetConstructors,startupHint} from './usb-recovery.mjs?v=1.14.0';
+import {mountUpgradeBackup} from './upgrade-backup.mjs?v=1.15.0';
+import {rebootVerified,releaseDownload,bootSummary,c6ResetConstructors,startupHint} from './usb-recovery.mjs?v=1.15.0';
 let pendingClear=false;
 const $=id=>document.getElementById(id);
 let pkg=null,transport=null,updater=null,busy=false,logs=[],picker=null;

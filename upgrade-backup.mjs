@@ -1,5 +1,5 @@
-import {Client} from './serial.mjs?v=1.14.0';
-import {decode} from './profile.mjs?v=1.14.0';
+import {Client} from './serial.mjs?v=1.15.0';
+import {decode} from './profile.mjs?v=1.15.0';
 export function deviceConfigExport(r){
   return {format:'dogolab-c6-dgbt-complete-config',schema:1,device_identity:{firmware:r.firmware},
     board_clock:{active_hz:r.clockHz,saved_hz:r.savedClockHz,trim_source:r.trimSource,osc_trim:r.oscTrim},

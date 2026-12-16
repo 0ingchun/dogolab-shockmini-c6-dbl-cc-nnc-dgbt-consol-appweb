@@ -1,17 +1,17 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>C6 双通道调参台 · DOGOLAB</title><link rel="stylesheet" href="style.css?v=1.14.0"></head>
+<title>C6 双通道调参台 · DOGOLAB</title><link rel="stylesheet" href="style.css?v=1.15.0"></head>
 <body class="console"><main>
 <header><div><p class="eyebrow">DOGOLAB / SHOCKMINI C6 · NNC6521</p>
-<h1>双通道调参台</h1><p class="muted">DG-LAB 3.0　·　Web 1.14.0　·　支持 C6 DGBT config-13 至 17</p></div>
+<h1>双通道调参台</h1><p class="muted">DG-LAB 3.0　·　Web 1.15.0　·　支持 C6 DGBT config-13 至 18</p></div>
 <nav><a href="usb-update.html">USB 升级</a><a href="ble-update.html">蓝牙 OTA</a><a href="usb-install.html">新板首刷</a></nav></header>
 <aside class="panel bad" role="note"><strong>仅台架验证 · 禁止连接人体</strong>　两路幅度差和脱落检测尚未验收。可能带载报警或空载漏报，未报警不代表接触正常。</aside>
 <section class="panel"><div class="actions"><button id="usb">连接 USB</button><button id="bleLink">连接蓝牙</button>
 <button id="disconnect" disabled>断开</button>
 <button id="reconnect" hidden>重连上次蓝牙</button><span id="version">未连接 · 下方为出厂预览</span></div>
 <p class="muted">正式版长按电源键约 1 秒后松开，再连接 USB。蓝牙调参需先通过 USB 开启并保存，连接时选板子别名（默认 dogoLabDblCcC6- 加蓝牙 MAC 后 6 位）。</p>
-<p id="tuningMode" role="status">config-17 支持播放中调参。</p>
+<p id="tuningMode" role="status">config-17 起支持播放中调参，config-18 支持报警自动恢复。</p>
 <p id="links" class="readout" hidden></p>
 <div class="stats">
 <div>电池<strong id="battery">—</strong><small id="voltage">未读取</small></div>
@@ -24,6 +24,10 @@
 <div>升压 <strong id="boostState"></strong></div>
 <div>系统故障 <strong id="systemFault"></strong></div>
 <div>电极脱落 <strong id="leadNow"></strong></div>
+</div>
+<div id="liveLoad" hidden>
+<div class="grid"><div>CH1 负载 <strong id="loadA"></strong></div><div>CH2 负载 <strong id="loadB"></strong></div></div>
+<p class="muted">与 App 的 2A59 通道状态同步。运行中按脱落报警推断负载，可能误报或漏报。停机时不判断负载。</p>
 </div>
 <div id="leadNotice" hidden>
 <span id="leadHint"></span>
@@ -59,7 +63,7 @@
 <p id="leadHistory" class="muted"></p>
 <div id="leadSwitch"></div><div id="leadFields" class="grid"></div>
 <p class="muted">关闭自定义时使用默认双检测，高 240、低 16、延时 240 ticks。检测阈值是两路共用的芯片码值，不是接触电阻。仅高检测时低阈值写 0。</p>
-<p class="muted">config-16 和 17 仅记录并上报脱落报警，输出仍按波形指令运行。config-13 至 15 遇到脱落仍会停机。两路共用报警信号，双路参与时无法定位具体通道。</p>
+<p class="muted">config-18 运行中自动复查报警，停止检测后只保留历史。config-16 和 17 需手动确认报警。config-16 至 18 报警期间仍按波形指令运行。config-13 至 15 遇到脱落仍会停机。两路共用报警信号，双路参与时无法定位具体通道。</p>
 <p class="bad">台架实验功能：短脉冲存在空载漏报，平滑波存在带载误报。未报警不代表接触良好，不能作为人体保护依据。</p></section>
 <section id="leadPreview" class="panel">
 <h2>01d　脱落检测 · 动态阈值预览</h2>
@@ -90,4 +94,4 @@
 <div class="actions"><button data-cmd="REBOOT">重启设备</button><button data-cmd="OFF">关机</button><button class="danger" data-cmd="CLEAR">清除调参、时钟校准和默认备份</button></div>
 </section><details class="panel"><summary>通信记录</summary><pre id="log"></pre></details>
 <footer>dogolab-shockmini-c6-dbl-cc-nnc-dgbt-consol-appweb</footer>
-</main><script type="module" src="app.mjs?v=1.14.0"></script></body></html>
+</main><script type="module" src="app.mjs?v=1.15.0"></script></body></html>

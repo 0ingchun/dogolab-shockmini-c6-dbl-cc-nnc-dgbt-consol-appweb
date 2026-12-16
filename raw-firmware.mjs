@@ -1,5 +1,5 @@
-import {requireFirmware} from './firmware-version.mjs?v=1.14.0';
-import {parsePackage,sha256,PACKAGE_LIMIT} from './firmware-package.mjs?v=1.14.0';
+import {requireFirmware} from './firmware-version.mjs?v=1.15.0';
+import {parsePackage,sha256,PACKAGE_LIMIT} from './firmware-package.mjs?v=1.15.0';
 export const APP_LIMIT=0x140000;
 const targets={production:'esp32c6_dgbt',held_key_bench:'esp32c6_dgbt_held'};
 const hex=bytes=>Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');
